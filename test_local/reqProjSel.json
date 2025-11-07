@@ -1,17 +1,33 @@
 {
   "tables": {
+    "orders": "orders.csv",
     "users": "users.csv"
   },
   "plan": {
     "type": "PROJECT",
-    "columns": ["name"],
+    "columns": [
+      "name",
+      "amount"
+    ],
     "input": {
-      "type": "SELECT",
-      "predicate": "age < 25",
-      "input": {
+      "type": "JOIN",
+      "left": {
+        "type": "PROJECT",
+        "columns": [
+          "id",
+          "name"
+        ],
+        "input": {
+          "type": "SCAN",
+          "table": "users"
+        }
+      },
+      "right": {
         "type": "SCAN",
-        "table": "users"
-      }
+        "table": "orders"
+      },
+      "onLeft": "id",
+      "onRight": "user_id"
     }
   }
 }

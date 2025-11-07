@@ -7,6 +7,7 @@ import java.util.HashMap;
 import java.util.Map;
 import monminiprojet.executor.QueryExecutor;
 import monminiprojet.model.Table;
+import monminiprojet.parser.AlgParser;
 import monminiprojet.parser.CsvParser;
 import monminiprojet.parser.JsonParser;
 
@@ -31,8 +32,7 @@ public class App {
       if (filename.endsWith(".json")) {
         executeJsonQuery(filename);
       } else if (filename.endsWith(".alg")) {
-        System.out.println("Traduction de fichiers .alg non encore implémentée");
-        System.exit(1);
+        translateAlgToJson(filename);
       } else {
         System.out.println("Format de fichier non supporté: " + filename);
         System.exit(1);
@@ -82,5 +82,16 @@ public class App {
     CsvParser.writeCsv(outputFile, result);
 
     System.out.println("Résultat écrit dans " + outputFile);
+  }
+
+  /**
+   * Traduit un fichier .alg en .json.
+   *
+   * @param algFilename nom du fichier .alg
+   * @throws IOException si erreur de lecture/écriture
+   */
+  private static void translateAlgToJson(String algFilename) throws IOException {
+    String jsonFilename = AlgParser.translateToJson(algFilename);
+    System.out.println("Traduction en " + jsonFilename);
   }
 }
