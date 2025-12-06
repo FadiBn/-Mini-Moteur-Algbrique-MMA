@@ -1,6 +1,6 @@
 = Un Mini Moteur Algébrique
 
-Remplir _BENZEKKA, FADI, 22504280, NC15
+BENZEKKA, FADI, 22504280, NC15
 
 
 **Notez** Des avenants et/ou clarifications à ce projet seront publiés  http://persee.prism.uvsq.fr/pub/cp/td/td4/alg_avenants.html[ici]. Vous serez prévenu par mail.
@@ -234,23 +234,105 @@ R = PROJ R2 name amount
 
 > Quelles bibliothèques ont été utilisées et pourquoi ?
 
+- Gson (2.10.1) : Pour parser et générer les fichiers JSON des requêtes
+- JUnit 5 (5.9.1) : Pour les tests unitaires avec annotations modernes
+- Checkstyle (10.12.3) : Pour vérifier le respect des conventions de code Google
+- JaCoCo (0.8.10) : Pour mesurer la couverture de code par les tests
+
 > Décrire les relations d'héritage ou autres entre vos classes
+
+Pas de relations d'héritage. Le projet utilise une architecture en couches :
+- Modèle (Table) : représentation des données
+- Parsers (CsvParser, JsonParser, AlgParser) : lecture/écriture
+- Opérateurs (SelectOperator, ProjectOperator, JoinOperator) : transformations
+- Exécuteur (QueryExecutor) : orchestration
+
+Les classes sont indépendantes et communiquent via des objets Table et JsonObject.
+
+
 
 > Quel est le rôle des différentes classes ?
 
+- App : Point d'entrée, gère les arguments et appelle les composants appropriés
+- Table : Modèle de données représentant une table relationnelle (colonnes + lignes)
+- CsvParser : Lit/écrit les fichiers CSV
+- JsonParser : Parse les requêtes JSON et extrait tables/plan
+- AlgParser : Traduit les fichiers .alg en JSON
+- SelectOperator : Filtre les lignes selon un prédicat
+- ProjectOperator : Sélectionne des colonnes spécifiques
+- JoinOperator : Joint deux tables sur des attributs communs
+- QueryExecutor : Évalue récursivement le plan d'exécution JSON
+
 > Pourquoi Json est bien/pas bien adapté pour l'interprétation un plan d'execution ?
+
+BIEN adapté :
+- Structure hiérarchique naturelle pour représenter l'arbre d'exécution
+- Facilement parsable avec des bibliothèques comme Gson
+- Lisible et modifiable par un humain
+- Permet la composition récursive d'opérateurs
+
+PAS BIEN adapté :
+- Verbeux comparé à un format binaire
+- Pas de validation de schéma native (contrairement à XML/XSD)
+- Performance de parsing moins bonne qu'un format binaire
 
 > Quelles classes avez vous utilisées pour la lecture d'un Json ?
 
+- Gson (com.google.gson.Gson) : Parser principal
+- JsonObject : Représentation d'un objet JSON
+- JsonArray : Représentation d'un tableau JSON
+- GsonBuilder : Configuration du parser (pretty-printing, désactivation d'échappement HTML)
+
 > Comment consulter le rapport de couverture de code par les tests ?
+
+1. Exécuter : mvn clean test
+2. Ouvrir le fichier : target/site/jacoco/index.html dans un navigateur
+3. Le rapport affiche la couverture par classe, méthode et ligne
 
 > Quels avantages apporte une approche de programmation non impérative, mais fonctionnelle, pour l'évaluation des requêtes dans votre projet ?
 
+- Immutabilité : Chaque opérateur retourne une nouvelle Table sans modifier l'originale
+- Composition : Les opérateurs se combinent naturellement (ex: stream().filter().map())
+- Lisibilité : Le code décrit "QUOI faire" plutôt que "COMMENT le faire"
+- Parallélisation : Facilite l'utilisation de parallelStream() si nécessaire
+- Moins d'erreurs : Pas d'effets de bord, pas de boucles avec indices
+- Testabilité : Chaque opérateur est une fonction pure facilement testable
+
 > Y a-t-il des bibliothèques Java qui permettraient de lire un fichier CSV et de l'instancier comme une collection ?
+
+Oui, plusieurs bibliothèques existent :
+- Apache Commons CSV : Parse robuste avec gestion des quotes et délimiteurs
+- OpenCSV : Simple et populaire
+- Jackson CSV : Extension de Jackson pour CSV
+- Univocity Parsers : Très performant
+
+Pour ce projet, J'ai implémenté notre propre parser pour garder le contrôle
+et respecter les contraintes (pas d'espaces, format propre).
 
 > Comment avez-vous géré la variabilité du nombre de colonnes dans une table représentée dans une collection ?
 
+Chaque ligne est représentée par une Map<String, String> où :
+- Clé : nom de la colonne
+- Valeur : valeur de la cellule
+
+Cela permet une flexibilité totale :
+- Nombre variable de colonnes entre tables
+- Accès par nom de colonne (row.get("age"))
+- Ajout/suppression de colonnes facile (PROJECT)
+- Fusion de colonnes naturelle (JOIN)
+
 > Quelles évolutions peut-on envisager ?
+
+- Ajouter GROUP BY avec agrégations (SUM, AVG, COUNT, MIN, MAX)
+- Supporter ORDER BY pour trier les résultats
+- Implémenter UNION, INTERSECT, DIFFERENCE
+- Ajouter le support de AND, OR, NOT dans les prédicats
+- Optimiser les jointures (hash join au lieu de nested loop)
+- Supporter les types de données (int, float, date) au lieu de tout en String
+- Gérer les NULL
+- Ajouter un cache pour éviter de recharger les mêmes tables
+- Paralléliser l'exécution avec parallelStream()
+- Ajouter des statistiques d'exécution (temps, nombre de lignes)
 
 == Références
 * Quelques bibliothèques :
