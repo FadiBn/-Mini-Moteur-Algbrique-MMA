@@ -95,3 +95,4 @@ jacoco.exec
 *.swp
 *.swo
 *~
+test_local/

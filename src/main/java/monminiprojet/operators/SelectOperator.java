@@ -52,27 +52,29 @@ public class SelectOperator {
       
       return switch (operator) {
         case "=" -> cellValue.equals(value);
-        case "<" -> compareNumbers(cellValue, value) < 0;
-        case ">" -> compareNumbers(cellValue, value) > 0;
+        case "<" -> compareValues(cellValue, value) < 0;
+        case ">" -> compareValues(cellValue, value) > 0;
         default -> throw new IllegalArgumentException("Opérateur inconnu: " + operator);
       };
     };
   }
 
   /**
-   * Compare deux valeurs numériques.
+   * Compare deux valeurs (nombres ou chaînes ASCII).
    *
    * @param value1 première valeur
    * @param value2 deuxième valeur
    * @return résultat de la comparaison
    */
-  private static int compareNumbers(String value1, String value2) {
+  private static int compareValues(String value1, String value2) {
+    // Essayer d'abord comme nombres
     try {
       double num1 = Double.parseDouble(value1);
       double num2 = Double.parseDouble(value2);
       return Double.compare(num1, num2);
     } catch (NumberFormatException e) {
-      throw new IllegalArgumentException("Valeurs non numériques: " + value1 + ", " + value2);
+      // Si ce ne sont pas des nombres, comparer comme chaînes (ordre ASCII)
+      return value1.compareTo(value2);
     }
   }
 }
