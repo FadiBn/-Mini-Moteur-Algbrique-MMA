@@ -96,3 +96,5 @@ jacoco.exec
 *.swo
 *~
 test_local/
+
+test_mma/

@@ -99,4 +99,50 @@ class AlgParserTest {
     assertEquals("users.csv", tables.get("users").getAsString());
     assertEquals("orders.csv", tables.get("orders").getAsString());
   }
+
+  /**
+   * Teste la traduction avec guillemets doubles.
+   */
+  @Test
+  void testTranslateWithDoubleQuotes() throws IOException {
+    File algFile = tempDir.resolve("testDoubleQuotes.alg").toFile();
+    try (PrintWriter writer = new PrintWriter(algFile)) {
+      writer.println("users: users.csv");
+      writer.println("");
+      writer.println("R1 = SELECT users name = \"Alice\"");
+      writer.println("R = PROJ R1 name age");
+    }
+
+    String jsonFilename = AlgParser.translateToJson(algFile.getAbsolutePath());
+    JsonObject json = JsonParser.readJson(jsonFilename);
+    JsonObject plan = json.getAsJsonObject("plan");
+    JsonObject input = plan.getAsJsonObject("input");
+    
+    // Vérifier que le prédicat ne contient pas de guillemets
+    String predicate = input.get("predicate").getAsString();
+    assertEquals("name = Alice", predicate);
+  }
+
+  /**
+   * Teste la traduction avec guillemets simples.
+   */
+  @Test
+  void testTranslateWithSingleQuotes() throws IOException {
+    File algFile = tempDir.resolve("testSingleQuotes.alg").toFile();
+    try (PrintWriter writer = new PrintWriter(algFile)) {
+      writer.println("users: users.csv");
+      writer.println("");
+      writer.println("R1 = SELECT users name = 'Bob'");
+      writer.println("R = PROJ R1 name age");
+    }
+
+    String jsonFilename = AlgParser.translateToJson(algFile.getAbsolutePath());
+    JsonObject json = JsonParser.readJson(jsonFilename);
+    JsonObject plan = json.getAsJsonObject("plan");
+    JsonObject input = plan.getAsJsonObject("input");
+    
+    // Vérifier que le prédicat ne contient pas de guillemets
+    String predicate = input.get("predicate").getAsString();
+    assertEquals("name = Bob", predicate);
+  }
 }

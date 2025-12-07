@@ -135,7 +135,9 @@ public class AlgParser {
           if (i > 2) {
             predicate.append(" ");
           }
-          predicate.append(tokens[i]);
+          // Retirer les guillemets simples ET doubles
+          String token = tokens[i].replace("'", "").replace("\"", "");
+          predicate.append(token);
         }
         plan.addProperty("predicate", predicate.toString());
         
@@ -218,7 +220,10 @@ public class AlgParser {
    * @throws IOException si erreur d'écriture
    */
   private static void writeJsonFile(String filename, JsonObject json) throws IOException {
-    Gson gson = new GsonBuilder().setPrettyPrinting().create();
+    Gson gson = new GsonBuilder()
+        .setPrettyPrinting()
+        .disableHtmlEscaping()
+        .create();
     try (FileWriter writer = new FileWriter(filename)) {
       gson.toJson(json, writer);
     }
