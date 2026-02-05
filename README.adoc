@@ -1,342 +1,320 @@
-= Un Mini Moteur Algébrique
+# 🗄️ Mini Moteur Algébrique (MMA)
 
-BENZEKKA, FADI, 22504280, NC15
+Un moteur d'exécution de requêtes relationnelles en Java qui interprète et exécute des opérations d'algèbre relationnelle sur des fichiers CSV.
 
+## 📋 Table des matières
 
-**Notez** Des avenants et/ou clarifications à ce projet seront publiés  http://persee.prism.uvsq.fr/pub/cp/td/td4/alg_avenants.html[ici]. Vous serez prévenu par mail.
+- [Vue d'ensemble](#-vue-densemble)
+- [Fonctionnalités](#-fonctionnalités)
+- [Architecture](#-architecture)
+- [Technologies](#-technologies)
+- [Installation](#-installation)
+- [Utilisation](#-utilisation)
+- [Exemples](#-exemples)
+- [Tests](#-tests)
+- [Structure du projet](#-structure-du-projet)
 
-L'objet de ce mini-projet est de développer un Mini Moteur Algébrique (MMA) capable d'exécuter trois opérateurs de l'algèbre relationnelle xref:http://sql.bdpedia.fr/alg.html[algèbre relationnelle] en ligne de commande. Ce MMA peut exécuter uniquement les opérateurs de _projection_, de _sélection_ et de _jointure_. Ce mini-projet doit vous mettre l'accent sur les trois parties du cours : collections, programmation fonctionnelle et les entrées/sorties. Ces aspects du cours devront se concrétiser dans votre code. Ainsi, l'évaluation d'une requête algébrique ne devra pas se faire selon une approche « impérative ».
+## 🎯 Vue d'ensemble
 
-La notation de ce mini-projet sera effectuée automatiquement. Vous devrez donc **respecter** scrupuleusement les consignes décrites ci-dessous.
+Le Mini Moteur Algébrique (MMA) est une application Java qui permet d'exécuter des requêtes d'algèbre relationnelle sur des données CSV. Il supporte trois opérateurs fondamentaux :
 
-[IMPORTANT]
-====
-Vous respecterez les contraintes suivantes:
+- **SELECT** : Filtrage de lignes selon un prédicat
+- **PROJECT** : Sélection de colonnes spécifiques
+- **JOIN** : Jointure de deux tables
 
-* Vous utiliserez `git` en effectuant des commits réguliers comportant des messages informatifs. L'usage des "pull requests" est également fortement conseillé, montrant ainsi votre collaboration au sein du groupe. 
-* Le _build_ sera assuré par Maven et plus précisément Maven wrapper (déjà intégré dans le projet).
-Aucune manipulation en dehors de Maven ne devra être nécessaire.
-* La version de Java à utiliser est la https://adoptium.net/[version 17].
-* Le _build_ devra intégrer `checkstyle` pour la vérification des règles de codages Google.
-Le projet devra donc les respecter.
-`checkstyle` devra être exécuté automatiquement durant la phase `validate` du cycle de vie par défaut.
-* Des tests unitaires https://junit.org/junit5/docs/current/user-guide/[JUnit 5] (version https://mvnrepository.com/artifact/org.junit.jupiter/junit-jupiter/5.9.1[_5.9.1_]) devront être disponibles pour la plupart des méthodes développées.
-* Un outil de https://fr.wikipedia.org/wiki/Couverture_de_code[_Code Coverage_] devra être intégré au _build_
-* Les fonctionnalités du langage Java devront être utilisées au mieux (POO, exceptions, librairie de collections, I/O, …).
-* L'application devra pouvoir être exécutée à partir d'un `jar` **incluant toutes les dépendances**.
-====
+Le projet implémente également un traducteur permettant de convertir des requêtes en format `.alg` (syntaxe simplifiée) vers le format JSON.
 
+## ✨ Fonctionnalités
 
-== Description du Mini Moteur Algébrique
+### Opérateurs supportés
 
-=== Les opérateurs
+#### SELECT
+Filtre les lignes d'une table selon un prédicat :
+- Comparateurs : `=`, `<`, `>`
+- Supporte les nombres et les chaînes de caractères
+- Ordre ASCII pour la comparaison de chaînes
 
-Le MMA évaluera trois types d’opérateurs :
+#### PROJECT
+Sélectionne un sous-ensemble de colonnes d'une table.
 
-* **PROJECT** : prend une table et une liste d’attributs *LA*. Il produit en sortie une table contenant uniquement la liste d’attributs *LA*.
+#### JOIN
+Effectue une équi-jointure entre deux tables sur des attributs spécifiés.
 
-* **SELECT** : permet une sélection. Il prend une table et un prédicat simple constitué d’un attribut comparé à une valeur constante.
-  Il n’y a pas d’opérateurs de conjonction, de disjonction ni de négation.
-  Trois comparateurs sont disponibles : `=`, `<` et `>` pour les nombres, et `=` pour les chaînes.
-  La valeur constante peut être un entier ou une chaîne. Toute chaîne est entourée de guillemets simples (`'`).
+### Formats de requêtes
 
-* **JOIN** : prend deux tables et deux attributs à joindre. Seule l’équi-jointure est implémentée.
-  Il produit une table résultant de la jointure des deux tables.
+1. **Format JSON** : Requêtes structurées avec un plan d'exécution hiérarchique
+2. **Format .alg** : Syntaxe simplifiée automatiquement traduite en JSON
 
-Si besoin, vous pouvez vous référer à http://sql.bdpedia.fr/alg.html[algèbre relationnelle].
+### Approche fonctionnelle
 
+- Programmation fonctionnelle avec l'API Stream de Java
+- Immutabilité des données (chaque opération retourne une nouvelle table)
+- Composition d'opérateurs
+- Code sans effets de bord
 
-=== Contraintes sur les Répertoires de Requêtes
+## 🏗️ Architecture
 
-Votre application, livrée sous la forme d’un fichier JAR avec ses dépendances, sera exécutée depuis un répertoire contenant les tables requises par la ou les requêtes, ainsi que les fichiers de requêtes.
+```
+monminiprojet/
+├── model/
+│   └── Table.java              # Modèle de données (colonnes + lignes)
+├── parser/
+│   ├── CsvParser.java          # Lecture/écriture CSV
+│   ├── JsonParser.java         # Parsing requêtes JSON
+│   └── AlgParser.java          # Traduction .alg → .json
+├── operators/
+│   ├── SelectOperator.java     # Opérateur SELECT
+│   ├── ProjectOperator.java    # Opérateur PROJECT
+│   └── JoinOperator.java       # Opérateur JOIN
+├── executor/
+│   └── QueryExecutor.java      # Évaluation récursive du plan
+└── App.java                    # Point d'entrée
+```
 
-[source,bash]
-----
-$ tree test4
-test4
-├── orders.csv
-├── reqSelUsers.json
-├── results
-│   └── output.csv
-└── users.csv
-----
+## 🔧 Technologies
 
-Dans l'exemple ci-dessus:
- * Le fichier `reqSelUsers.json` contient une requête dont le format sera décrit ci-dessous. 
- * Le répertoire `results` contiendra un fichier https://fr.wikipedia.org/wiki/Comma-separated_values[CSV] nommé `output` (respectez bien la typographie, sinon votre note sera impactée, car l'automate d'évaluation de votre projet ne pourra pas retrouver les données requises). 
- * Les fichiers `orders.csv` et `users.csv` sont des fichiers de données utilisés par les requêtes. 
+- **Java 17**
+- **Maven** (build et gestion de dépendances)
+- **Gson 2.10.1** (parsing JSON)
+- **JUnit 5.9.1** (tests unitaires)
+- **Checkstyle 10.12.3** (vérification du code)
+- **JaCoCo 0.8.10** (couverture de code)
 
-Exemple de contenu d'un fichier csv:
-[source,bash]
-----
-$ cat users.csv 
+## 📦 Installation
+
+### Prérequis
+
+- Java 17 ou supérieur
+- Maven (ou utiliser Maven Wrapper inclus)
+
+### Compilation
+
+```bash
+# Cloner le repository
+git clone https://github.com/votre-username/mini-moteur-algebrique.git
+cd mini-moteur-algebrique
+
+# Compiler le projet
+./mvnw clean package
+
+# Le JAR sera généré dans target/
+```
+
+## 🚀 Utilisation
+
+### Exécution d'une requête JSON
+
+```bash
+java -jar target/td4_alg-1.0-SNAPSHOT-jar-with-dependencies.jar requete.json
+```
+
+Le résultat sera écrit dans `results/output.csv`.
+
+### Traduction d'un fichier .alg
+
+```bash
+java -jar target/td4_alg-1.0-SNAPSHOT-jar-with-dependencies.jar requete.alg
+```
+
+Génère un fichier `requete.json` équivalent.
+
+## 📚 Exemples
+
+### Format JSON
+
+**Fichier `users.csv`** :
+```csv
 id,name,age
 1,Alice,22
 2,Bob,30
 3,Charlie,27
-4,David,19
-----
+```
 
-Nous supposerons que les fichiers CSV sont toujours de petite taille et peuvent tenir en mémoire.
-
-=== Une Requête Algébrique
-
-Toute requête est décrite dans un fichier https://en.wikipedia.org/wiki/JSON[JSON
-].
-Dans un répertoire qui évalue un plan algébrique, il peut y avoir une ou plusieurs requêtes.
-Une requête est exécutée dans le répertoire contenant l’ensemble des éléments nécessaires.
-La requête est exécutée à l’aide de la commande `java``.
-
-Par exemple :
-
-[source,bash]
-----
-monPC@td4_alg/test3
-$ java -jar ../target/td4_alg-1.0-SNAPSHOT-jar-with-dependencies.jar reqProjSel.json 
-Résultat écrit dans results/output.csv
-----
-
-Dans l'exemple ci-dessus, la machine Java s’exécute depuis le répertoire `test3` un "jar" fichier JAR et ses dépendances sur la requête `reqProjSel.json`
-
-[source,bash,title="reqProjSel.json"]
-----
+**Requête `query.json`** :
+```json
 {
   "tables": {
-    "users": "users.csv",
-    "orders": "orders.csv"
-  },
-  "plan": {
-  "type": "PROJECT",
-  "columns": ["name"],
-  "input": {
-    "type": "SELECT",
-    "predicate": "age < 25",
-    "input": {
-      "type": "SCAN",
-      "table": "users"
-    }
-  }
-}
-----
-
-Une requête est définie par un fichier `JSON` comportant, dans une première partie, la désignation des fichiers CSV contenant les données, et dans une seconde partie, la requête algébrique.  
-L'exemple ci-dessus illustre une requête qui effectue une sélection, suivie d'une projection sur le nom de la collection `users`.
-
-[source,bash,title="optJoin.json"]
-----
-{
-  "tables": {
-    "users": "users.csv",
-    "orders": "orders.csv"
+    "users": "users.csv"
   },
   "plan": {
     "type": "PROJECT",
-    "columns": ["name", "amount"],
+    "columns": ["name"],
     "input": {
-      "type": "JOIN",
-      "left": {
-        "type": "PROJECT",
-        "columns": ["id", "name"],
-        "input": {
-          "type": "SCAN",
-          "table": "users"
-        }
-      },
-      "right": {
+      "type": "SELECT",
+      "predicate": "age < 25",
+      "input": {
         "type": "SCAN",
-        "table": "orders"
-      },
-      "onLeft": "id",
-      "onRight": "user_id"
+        "table": "users"
+      }
     }
   }
 }
-----
+```
 
-L’exemple de la requête `optJoin.json` ci-dessus effectue une projection depuis la table users. Le résultat est ensuite joint avec la table orders, produisant le résultat final.
+**Résultat `results/output.csv`** :
+```csv
+name
+Alice
+```
 
-== Une interface pour Exprimer des Requêtes
+### Format .alg
 
-Cette seconde partie vise à traduire les requêtes algébriques, écrites en impératif, en un fichier de requête algébrique au format JSON.
-
-Si l'utilisateur qui utilise son editeur de texte, exprimer une requête comme par exemple:
-[source,bash,title="reqProjSel.alg"]
-----
+**Fichier `query.alg`** :
+```
 users: users.csv
-orders: orders.csv
 
 R1 = SELECT users age < 25
 R = PROJ R1 name
-----
+```
 
-Lors du lancement de la commande:
-[source,bash]
-----
-ty:~/mkTDs/td4_alg/test3
-$ java -jar ../target/td4_alg-1.0-SNAPSHOT-jar-with-dependencies.jar reqProjSel.alg 
-Traduction en reqProjSel.json
-----
+**Équivalent au JSON ci-dessus.**
 
+### Exemple de jointure
 
-* Votre application doit détecter l’extension `.alg` et effectuer la traduction. Elle n’exécute pas la requête, celle-ci étant dévolue à la première partie du projet.
-* Chaque argument est séparé par un espace. Ainsi, on exprime jamais "age<25"
-* Une chaine de caractère est mise entre des quotes ''. Il ne peut être qu'en dernière position.
+**Fichier `employees.csv`** :
+```csv
+id,name,dept_id
+1,Alice,10
+2,Bob,20
+```
 
+**Fichier `departments.csv`** :
+```csv
+dept_id,dept_name
+10,Sales
+20,Engineering
+```
 
-=== Autre exemple de traduction
-La requête `optJoin.json` equivaut à la traduction suivante :
+**Requête** :
+```json
+{
+  "tables": {
+    "employees": "employees.csv",
+    "departments": "departments.csv"
+  },
+  "plan": {
+    "type": "JOIN",
+    "left": {
+      "type": "SCAN",
+      "table": "employees"
+    },
+    "right": {
+      "type": "SCAN",
+      "table": "departments"
+    },
+    "onLeft": "dept_id",
+    "onRight": "dept_id"
+  }
+}
+```
 
-[source,bash]
-----
-$ cat optJoin.alg 
-users: users.csv
-orders: orders.csv
+**Résultat** :
+```csv
+id,name,dept_id,dept_name
+1,Alice,10,Sales
+2,Bob,20,Engineering
+```
 
-R1 = PROJ users id name
-R2 = JOIN R1 orders id user_id
-R = PROJ R2 name amount
-----
+## 🧪 Tests
 
+### Lancer les tests
 
-== Description du travail à réaliser
+```bash
+./mvnw test
+```
 
+### Couverture de code
 
-* L’application doit être construite avec Maven. Elle doit produire un JAR avec ses dépendances.
+```bash
+./mvnw test
+# Ouvrir target/site/jacoco/index.html dans un navigateur
+```
 
-* L’application qui exécute le MMA doit appliquer le principe de l’évaluation fonctionnelle.
+### Vérifier le style de code
 
-* Vous devrez compléter le fichier `README.adoc` en décrivant comment vous avez réalisé le MMA.
+```bash
+./mvnw checkstyle:check
+```
 
-* Des tests unitaires sont requis.
+## 📁 Structure du projet
 
-== Evaluation de votre Projet
+```
+td4_alg/
+├── src/
+│   ├── main/java/monminiprojet/
+│   │   ├── App.java
+│   │   ├── model/
+│   │   │   └── Table.java
+│   │   ├── parser/
+│   │   │   ├── CsvParser.java
+│   │   │   ├── JsonParser.java
+│   │   │   └── AlgParser.java
+│   │   ├── operators/
+│   │   │   ├── SelectOperator.java
+│   │   │   ├── ProjectOperator.java
+│   │   │   └── JoinOperator.java
+│   │   └── executor/
+│   │       └── QueryExecutor.java
+│   └── test/java/monminiprojet/
+│       ├── AppTest.java
+│       ├── model/TableTest.java
+│       ├── parser/
+│       ├── operators/OperatorsTest.java
+│       └── executor/QueryExecutorTest.java
+├── pom.xml
+├── .gitignore
+└── README.md
+```
 
-* Un automate lancera la construction de votre projet, puis appliquera plusieurs requêtes algébriques. Si le résultat de l’évaluation est conforme, vous obtiendrez des points. Dans le cas contraire, aucune réclamation ne sera possible. Pour rappel:
-  .  Votre code doit fonctionner suivant les exigences décrites dans "Contraintes sur les Répertoires de Requêtes". L'automate lancera votre jar dans un répertoire contenant une requête et effectura une évaluation.
+## 🎓 Concepts clés
 
-  . Vos fichiers de données CSV en entrée ainsi que le fichier CSV de sortie doivent être "propres". Cela signifie qu'il ne doit pas y avoir d'espace avant, en fin de chaîne, au début et à la fin d'une valeur d'attribut (qui sont séparée **obligatoirement par une virgule**). Par exemple : "albert, 16, rue du poisson" n'est pas correct. Il faut: "albert,16,rue du poisson". Pas de quote autour des chaines de caractères.
+### Programmation fonctionnelle
 
-  . L'automate s'attend, pour les tests JUnit 5, à voir une ligne du style `Tests run: 1, Failures: 0, Errors: 0, Skipped: 0`. Si votre pom.xml est mal configuré et qu'il ne voit pas cette ligne, la notation en tiendra compte.
+Le projet utilise une approche fonctionnelle avec :
+- **Immutabilité** : Chaque opération retourne une nouvelle table
+- **Stream API** : Utilisation de `filter()`, `map()`, `flatMap()`
+- **Pas d'effets de bord** : Les données originales ne sont jamais modifiées
 
-* L'automate peut également vérifier:
-   - les tests unitaires ainsi que votre mise en œuvre, en se basant sur l'approche fonctionnelle.
+### Évaluation récursive
 
-   - si votre code respecte les normes de style et les exigences de couverture des tests.
+Le plan d'exécution JSON est évalué récursivement :
+1. Descente dans l'arbre jusqu'aux feuilles (SCAN)
+2. Remontée en appliquant chaque opérateur
+3. Retour du résultat final
 
-   - si vous avez effectué des commits git régulièrement
+### Flexibilité
 
-   - la similitude (plagiat) des codes produits par vous tous. Le but ce cet effort est d'apprendre de nouvelles notions qui ne peuvent être acquises en copiant. 
+Le moteur est générique et supporte :
+- N'importe quel schéma CSV
+- N'importe quel nombre de colonnes
+- N'importe quels noms de colonnes
 
-   - Si le clonage de votre dépôt Git contient des objets polluants (tels que .class, .jar), cela suggérera que vous n'avez pas configuré correctement votre dépôt Git pour ignorer ces fichiers inutiles.
+## 📝 Contraintes
 
+- Les fichiers CSV doivent être bien formatés (pas d'espaces, virgules uniquement)
+- Toutes les valeurs sont traitées comme des chaînes de caractères
+- La jointure est limitée à l'équi-jointure
+- Pas de support pour NULL, AND, OR, NOT
 
-== À compléter ici:
+## 🚀 Évolutions possibles
 
-> Quelles bibliothèques ont été utilisées et pourquoi ?
+- Support de GROUP BY et fonctions d'agrégation (SUM, AVG, COUNT)
+- ORDER BY pour trier les résultats
+- Opérateurs ensemblistes (UNION, INTERSECT, DIFFERENCE)
+- Prédicats composés (AND, OR, NOT)
+- Optimisation des jointures (hash join)
+- Support des types de données natifs
+- Gestion de NULL
+- Parallélisation avec parallelStream()
 
-- Gson (2.10.1) : Pour parser et générer les fichiers JSON des requêtes
-- JUnit 5 (5.9.1) : Pour les tests unitaires avec annotations modernes
-- Checkstyle (10.12.3) : Pour vérifier le respect des conventions de code Google
-- JaCoCo (0.8.10) : Pour mesurer la couverture de code par les tests
+## 📄 Licence
 
-> Décrire les relations d'héritage ou autres entre vos classes
+Ce projet a été réalisé dans le cadre d'un projet universitaire.
 
-Pas de relations d'héritage. Le projet utilise une architecture en couches :
-- Modèle (Table) : représentation des données
-- Parsers (CsvParser, JsonParser, AlgParser) : lecture/écriture
-- Opérateurs (SelectOperator, ProjectOperator, JoinOperator) : transformations
-- Exécuteur (QueryExecutor) : orchestration
+## 👤 Auteur
 
-Les classes sont indépendantes et communiquent via des objets Table et JsonObject.
+Développé dans le cadre du cours de programmation Java à l'UVSQ.
 
+---
 
-
-> Quel est le rôle des différentes classes ?
-
-- App : Point d'entrée, gère les arguments et appelle les composants appropriés
-- Table : Modèle de données représentant une table relationnelle (colonnes + lignes)
-- CsvParser : Lit/écrit les fichiers CSV
-- JsonParser : Parse les requêtes JSON et extrait tables/plan
-- AlgParser : Traduit les fichiers .alg en JSON
-- SelectOperator : Filtre les lignes selon un prédicat
-- ProjectOperator : Sélectionne des colonnes spécifiques
-- JoinOperator : Joint deux tables sur des attributs communs
-- QueryExecutor : Évalue récursivement le plan d'exécution JSON
-
-> Pourquoi Json est bien/pas bien adapté pour l'interprétation un plan d'execution ?
-
-BIEN adapté :
-- Structure hiérarchique naturelle pour représenter l'arbre d'exécution
-- Facilement parsable avec des bibliothèques comme Gson
-- Lisible et modifiable par un humain
-- Permet la composition récursive d'opérateurs
-
-PAS BIEN adapté :
-- Verbeux comparé à un format binaire
-- Pas de validation de schéma native (contrairement à XML/XSD)
-- Performance de parsing moins bonne qu'un format binaire
-
-> Quelles classes avez vous utilisées pour la lecture d'un Json ?
-
-- Gson (com.google.gson.Gson) : Parser principal
-- JsonObject : Représentation d'un objet JSON
-- JsonArray : Représentation d'un tableau JSON
-- GsonBuilder : Configuration du parser (pretty-printing, désactivation d'échappement HTML)
-
-> Comment consulter le rapport de couverture de code par les tests ?
-
-1. Exécuter : mvn clean test
-2. Ouvrir le fichier : target/site/jacoco/index.html dans un navigateur
-3. Le rapport affiche la couverture par classe, méthode et ligne
-
-> Quels avantages apporte une approche de programmation non impérative, mais fonctionnelle, pour l'évaluation des requêtes dans votre projet ?
-
-- Immutabilité : Chaque opérateur retourne une nouvelle Table sans modifier l'originale
-- Composition : Les opérateurs se combinent naturellement (ex: stream().filter().map())
-- Lisibilité : Le code décrit "QUOI faire" plutôt que "COMMENT le faire"
-- Parallélisation : Facilite l'utilisation de parallelStream() si nécessaire
-- Moins d'erreurs : Pas d'effets de bord, pas de boucles avec indices
-- Testabilité : Chaque opérateur est une fonction pure facilement testable
-
-> Y a-t-il des bibliothèques Java qui permettraient de lire un fichier CSV et de l'instancier comme une collection ?
-
-Oui, plusieurs bibliothèques existent :
-- Apache Commons CSV : Parse robuste avec gestion des quotes et délimiteurs
-- OpenCSV : Simple et populaire
-- Jackson CSV : Extension de Jackson pour CSV
-- Univocity Parsers : Très performant
-
-Pour ce projet, J'ai implémenté notre propre parser pour garder le contrôle
-et respecter les contraintes (pas d'espaces, format propre).
-
-> Comment avez-vous géré la variabilité du nombre de colonnes dans une table représentée dans une collection ?
-
-Chaque ligne est représentée par une Map<String, String> où :
-- Clé : nom de la colonne
-- Valeur : valeur de la cellule
-
-Cela permet une flexibilité totale :
-- Nombre variable de colonnes entre tables
-- Accès par nom de colonne (row.get("age"))
-- Ajout/suppression de colonnes facile (PROJECT)
-- Fusion de colonnes naturelle (JOIN)
-
-> Quelles évolutions peut-on envisager ?
-
-- Ajouter GROUP BY avec agrégations (SUM, AVG, COUNT, MIN, MAX)
-- Supporter ORDER BY pour trier les résultats
-- Implémenter UNION, INTERSECT, DIFFERENCE
-- Ajouter le support de AND, OR, NOT dans les prédicats
-- Optimiser les jointures (hash join au lieu de nested loop)
-- Supporter les types de données (int, float, date) au lieu de tout en String
-- Gérer les NULL
-- Ajouter un cache pour éviter de recharger les mêmes tables
-- Paralléliser l'exécution avec parallelStream()
-- Ajouter des statistiques d'exécution (temps, nombre de lignes)
-
-== Références
-* Quelques bibliothèques :
-http://fusesource.github.io/jansi/[JAnsi] (couleur dans un terminal),
-https://google.github.io/gson/UserGuide.html[gson] (gestion des Jsons)
-
-
+⭐ N'hésitez pas à mettre une étoile si ce projet vous a été utile !
